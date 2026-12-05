@@ -1,0 +1,42 @@
+# Dependencies & virtual environments
+node_modules/
+.pnp
+.pnp.js
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Build outputs
+.next/
+out/
+dist/
+build/
+.turbo/
+.vercel/
+.railway/
+
+# Environment & secrets (NEVER commit API keys or credentials)
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Logs & OS files
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Large installers & media (keep GitHub under 100 MB limit)
+*.exe
+*.msi
+*.dmg
+*.zip
+*.mp4
+*.mov
+*.mkv
