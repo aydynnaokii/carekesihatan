@@ -1,0 +1,243 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useLang } from "@/lib/lang-context";
+import { loadSchedules, removeSchedule, setCheck, loadDayChecks, todayKey } from "@/lib/store";
+import type { DoseSlot, MedSchedule } from "@/lib/types";
+import { SlotIcons, FoodTimingIcon } from "@/components/SlotIcons";
+import ReadAloudButton from "@/components/ReadAloudButton";
+
+const SLOT_ORDER: DoseSlot[] = ["pagi", "tengahari", "malam"];
+
+export default function JadualPage() {
+  const { tr, lang } = useLang();
+  const [meds, setMeds] = useState<MedSchedule[]>([]);
+  const [checks, setChecks] = useState<Record<string, boolean>>({});
+  const [waNumber, setWaNumber] = useState("");
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    setMeds(loadSchedules());
+    setChecks(loadDayChecks());
+    setHydrated(true);
+  }, []);
+
+  const toggleCheck = (medId: string) => {
+    const next = !checks[medId];
+    setChecks(loadDayChecks()); // refresh from store after set
+    const day = setCheck(medId, next);
+    setChecks({ ...day });
+  };
+
+  const handleRemove = (id: string) => {
+    setMeds(removeSchedule(id));
+  };
+
+  const bySlot = (slot: DoseSlot) => meds.filter((m) => m.slots.includes(slot));
+  const totalDoses = SLOT_ORDER.reduce((n, s) => n + bySlot(s).length, 0);
+  const takenDoses = SLOT_ORDER.reduce(
+    (n, s) => n + bySlot(s).filter((m) => checks[m.id]).length,
+    0
+  );
+  const allDone = totalDoses > 0 && takenDoses === totalDoses;
+
+  const summaryText = buildWhatsAppSummary(meds, checks, lang);
+
+  const sendWhatsApp = () => {
+    const number = waNumber.replace(/[^0-9]/g, "");
+    const url = number
+      ? `https://wa.me/${number}?text=${encodeURIComponent(summaryText)}`
+      : `https://wa.me/?text=${encodeURIComponent(summaryText)}`;
+    window.open(url, "_blank", "noopener");
+  };
+
+  if (!hydrated) {
+    return <p className="text-xl font-bold text-slate-500">…</p>;
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <header>
+        <h1 className="text-3xl font-black text-blue-800">{tr("jadualTitle")}</h1>
+        <p className="mt-2 text-lg font-semibold text-slate-600">
+          {tr("todayProgress")}: {takenDoses}/{totalDoses} ✅
+        </p>
+        {allDone && (
+          <p className="mt-2 text-2xl font-black text-green-700">🎉 {tr("waDefaultMsg")}</p>
+        )}
+      </header>
+
+      {meds.length === 0 && (
+        <section className="card border-amber-300 bg-amber-50">
+          <p className="text-xl font-bold text-amber-900">{tr("emptySchedule")}</p>
+          <Link href="/decode" className="btn-primary mt-4 block text-center">
+            🔍 {tr("navDecode")}
+          </Link>
+        </section>
+      )}
+
+      {SLOT_ORDER.map((slot) => {
+        const slotMeds = bySlot(slot);
+        const slotTitle = tr(slot === "pagi" ? "pagi" : slot === "tengahari" ? "tengahari" : "malam");
+        const emoji = slot === "pagi" ? "🌅" : slot === "tengahari" ? "☀️" : "🌙";
+        return (
+          <section key={slot} className="card">
+            <h2 className="flex items-center gap-3 text-2xl font-black text-slate-900">
+              <span aria-hidden className="text-4xl">
+                {emoji}
+              </span>
+              {slotTitle}
+            </h2>
+            {slotMeds.length === 0 ? (
+              <p className="mt-3 text-lg font-semibold text-slate-400">—</p>
+            ) : (
+              <ul className="mt-4 space-y-4">
+                {slotMeds.map((med) => {
+                  const taken = !!checks[med.id];
+                  return (
+                    <li
+                      key={`${slot}-${med.id}`}
+                      className={`rounded-2xl border-2 p-4 ${
+                        taken ? "border-green-500 bg-green-50" : "border-slate-300 bg-white"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-2xl font-black text-slate-900">
+                            {med.name} {med.dose}
+                          </p>
+                          <p className="mt-1 text-base font-bold text-slate-500">
+                            {med.rawLabel}
+                          </p>
+                          <div className="mt-2 flex flex-wrap items-center gap-3">
+                            <FoodTimingIcon timing={med.foodTiming} />
+                            {med.foodTiming !== "neutral" && (
+                              <span className="text-base font-bold text-amber-700">
+                                {tr(
+                                  med.foodTiming === "ac" ? "beforeFood" : "afterFood"
+                                )}
+                              </span>
+                            )}
+                          </div>
+                          {med.notes && (
+                            <p className="mt-1 text-base font-semibold text-slate-600">
+                              {med.notes}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="mt-4 flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => toggleCheck(med.id)}
+                          aria-pressed={taken}
+                          className={`min-h-16 flex-1 rounded-2xl border-4 px-4 text-xl font-black ${
+                            taken
+                              ? "border-green-600 bg-green-600 text-white"
+                              : "border-slate-400 bg-white text-slate-800"
+                          }`}
+                        >
+                          {taken ? "✅ " : "⬜ "}
+                          {tr("checklistDone")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRemove(med.id)}
+                          className="btn-danger"
+                          aria-label={`${tr("removeMed")} ${med.name}`}
+                        >
+                          🗑️
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        );
+      })}
+
+      {meds.length > 0 && (
+        <section className="card">
+          <h2 className="text-xl font-bold text-slate-800">💬 {tr("waSummary")}</h2>
+          <label
+            htmlFor="wa"
+            className="mt-3 block text-base font-bold text-slate-600"
+          >
+            {tr("waCaretaker")} (cth / e.g. 60123456789)
+          </label>
+          <input
+            id="wa"
+            className="input-lg mt-2"
+            inputMode="tel"
+            value={waNumber}
+            onChange={(e) => setWaNumber(e.target.value)}
+            placeholder="60123456789"
+          />
+          <pre className="mt-3 max-h-48 overflow-auto whitespace-pre-wrap rounded-xl bg-slate-100 p-3 text-sm font-semibold text-slate-700">
+            {summaryText}
+          </pre>
+          <div className="mt-4">
+            <button type="button" onClick={sendWhatsApp} className="btn-primary">
+              <span aria-hidden className="mr-2">
+                💬
+              </span>
+              {tr("waSummary")}
+            </button>
+          </div>
+        </section>
+      )}
+
+      <ReadAloudButton
+        textMs={`Hari ini ada ${totalDoses} dos ubat. ${allDone ? "Semua ubat sudah diambil." : ""}`}
+        textEn={`There are ${totalDoses} doses today. ${allDone ? "All medicines have been taken." : ""}`}
+      />
+
+      <p className="text-center text-sm font-semibold text-slate-500">{tr("disclaimer")}</p>
+    </div>
+  );
+}
+
+function buildWhatsAppSummary(
+  meds: MedSchedule[],
+  checks: Record<string, boolean>,
+  lang: "ms" | "en"
+): string {
+  const lines: string[] = [];
+  lines.push(lang === "ms" ? "💊 *Jadual Ubat CareKesihatan*" : "💊 *CareKesihatan Medicine Schedule*");
+  const date = new Date().toLocaleDateString(lang === "ms" ? "ms-MY" : "en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  lines.push(`📅 ${date}`);
+  const taken = meds.filter((m) => checks[m.id]).length;
+  lines.push(lang === "ms" ? `✅ ${taken}/${meds.length} ubat sudah diambil` : `✅ ${taken}/${meds.length} medicines taken`);
+  lines.push("");
+  for (const med of meds) {
+    const mark = checks[med.id] ? "✅" : "⬜";
+    const slots = med.slots.join(", ");
+    const food =
+      med.foodTiming === "ac"
+        ? lang === "ms"
+          ? "sebelum makan"
+          : "before food"
+        : med.foodTiming === "pc"
+          ? lang === "ms"
+            ? "selepas makan"
+            : "after food"
+          : "";
+    lines.push(
+      `${mark} ${med.name} ${med.dose} — ${slots}${food ? ` (${food})` : ""}`
+    );
+  }
+  lines.push("");
+  lines.push(
+    lang === "ms"
+      ? "_Dihantar oleh CareKesihatan — alat bantu, bukan nasihat perubatan._"
+      : "_Sent by CareKesihatan — aid only, not medical advice._"
+  );
+  return lines.join("\n");
+}
