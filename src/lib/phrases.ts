@@ -42,6 +42,10 @@ export const t = {
   readAloud: { ms: "Baca Kuat", en: "Read Aloud" },
   stopRead: { ms: "Berhenti", en: "Stop" },
   samples: { ms: "Atau pilih sampel label:", en: "Or pick a sample label:" },
+  quickCodes: {
+    ms: "Tekan kod untuk tambah:",
+    en: "Tap a code to add it:",
+  },
   codeMeans: { ms: "Maksud kod", en: "What the codes mean" },
   clearBM: { ms: "Arahan Mudah (BM)", en: "Simple Instructions (BM)" },
   clearEN: { ms: "Simple Instructions (EN)", en: "Simple Instructions (EN)" },

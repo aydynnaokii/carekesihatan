@@ -11,6 +11,9 @@ import type { DecodeResult } from "@/lib/types";
 import { SlotIcons, FoodTimingIcon } from "@/components/SlotIcons";
 import ReadAloudButton from "@/components/ReadAloudButton";
 
+/** Tap-to-append codes so users don't have to memorize shorthand. */
+const QUICK_CODES = ["OM", "ON", "BD", "TDS", "AC", "PC"] as const;
+
 export default function DecodePage() {
   const { tr, lang } = useLang();
   const router = useRouter();
@@ -20,6 +23,12 @@ export default function DecodePage() {
   const [justSaved, setJustSaved] = useState(false);
 
   const decoded = useMemo(() => (raw ? decodeLabel(raw) : null), [raw]);
+
+  const appendCode = (code: string) => {
+    const next = raw ? `${raw.trim()} ${code}` : code;
+    setRaw(next);
+    handleDecode(next);
+  };
 
   const handleDecode = (label: string) => {
     setRaw(label);
@@ -99,6 +108,29 @@ export default function DecodePage() {
       </form>
 
       <section className="card">
+        <h2 className="text-lg font-bold text-slate-700">{tr("quickCodes")}</h2>
+        <div className="mt-3 flex flex-wrap gap-3">
+          {QUICK_CODES.map((code) => {
+            const def = FREQ_CODES[code] ?? FOOD_CODES[code];
+            return (
+              <button
+                key={code}
+                type="button"
+                onClick={() => appendCode(code)}
+                title={lang === "ms" ? def.ms : def.en}
+                className="min-h-16 min-w-24 rounded-2xl border-2 border-blue-700 bg-white px-4 text-2xl font-black text-blue-800 hover:bg-blue-50"
+              >
+                {code}
+                <span className="mt-1 block text-xs font-bold text-slate-500">
+                  {lang === "ms" ? def.ms : def.en}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="card">
         <h2 className="text-lg font-bold text-slate-700">{tr("samples")}</h2>
         <div className="mt-3 grid gap-3">
           {SAMPLE_MEDS.map((s) => (
@@ -134,6 +166,12 @@ export default function DecodePage() {
             <SlotIcons slots={result.slots} />
             <FoodTimingIcon timing={result.foodTiming} />
           </div>
+
+          {result.notes && (
+            <p className="mt-4 rounded-xl border-2 border-blue-300 bg-blue-50 p-4 text-lg font-bold text-blue-900">
+              ℹ️ {result.notes}
+            </p>
+          )}
 
           <div className="mt-6 space-y-4">
             <div className="rounded-2xl bg-slate-100 p-4">
@@ -224,7 +262,7 @@ export default function DecodePage() {
           </thead>
           <tbody>
             {Object.entries(FREQ_CODES)
-              .filter(([code]) => code !== "QID")
+              .filter(([code]) => code !== "QID" && code !== "NOCTE" && code !== "HS")
               .map(([code, def]) => (
                 <tr key={code} className="border-b border-slate-200">
                   <td className="py-2 pr-4 text-xl font-black text-blue-700">{code}</td>

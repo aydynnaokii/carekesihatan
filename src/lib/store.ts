@@ -63,16 +63,28 @@ export function loadDayChecks(dateKey?: string): DayChecks {
   return all[key] ?? {};
 }
 
-export function setCheck(medId: string, taken: boolean, dateKey?: string): DayChecks {
+/** Toggle one dose slot (e.g. "demo-metformin:pagi") for today. */
+export function setSlotCheck(medId: string, slot: string, taken: boolean, dateKey?: string): DayChecks {
   if (typeof window === "undefined") return {};
   const key = dateKey ?? todayKey();
   const all = safeParse<Record<string, DayChecks>>(localStorage.getItem(CHECKLIST_KEY), {});
   const day = all[key] ?? {};
-  if (taken) day[medId] = true;
-  else delete day[medId];
+  const slotKey = `${medId}:${slot}`;
+  if (taken) day[slotKey] = true;
+  else delete day[slotKey];
   all[key] = day;
   localStorage.setItem(CHECKLIST_KEY, JSON.stringify(all));
   return day;
+}
+
+/** True when a specific medicine slot is marked taken today. */
+export function isSlotTaken(medId: string, slot: string, day: DayChecks): boolean {
+  return !!day[`${medId}:${slot}`];
+}
+
+/** Legacy keys (plain medId, pre-per-slot format) count as all-slots-taken. */
+export function isLegacyTaken(medId: string, day: DayChecks): boolean {
+  return !!day[medId];
 }
 
 export function clearAll(): void {

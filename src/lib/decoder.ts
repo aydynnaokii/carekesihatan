@@ -56,6 +56,24 @@ export const FREQ_CODES: Record<string, FreqDef> = {
     ms: "setiap malam",
     en: "every night",
   },
+  NOCTE: {
+    slots: ["malam"],
+    term: "Nocte (NOCTE)",
+    ms: "setiap malam",
+    en: "every night",
+  },
+  HS: {
+    slots: ["malam"],
+    term: "Hora somni (HS)",
+    ms: "setiap malam sebelum tidur",
+    en: "every night at bedtime",
+  },
+  EOD: {
+    slots: ["pagi"],
+    term: "Every other day (EOD)",
+    ms: "setiap hari selang (satu hari ya, satu hari tidak)",
+    en: "every other day (one day yes, one day no)",
+  },
   PRN: {
     slots: ["pagi", "tengahari", "malam"],
     term: "Pro re nata (PRN)",
@@ -69,6 +87,9 @@ export const FREQ_CODES: Record<string, FreqDef> = {
     en: "immediately, one dose",
   },
 };
+
+/** Frequency codes that only tell you WHEN, not a daily schedule. */
+const NON_DAILY_CODES = new Set(["EOD"]);
 
 export const FOOD_CODES: Record<string, { timing: FoodTiming; term: string; ms: string; en: string }> = {
   AC: {
@@ -219,7 +240,8 @@ export function decodeLabel(rawLabel: string): DecodeResult | null {
   const cleaned = rawLabel.trim().replace(/\s+/g, " ");
   if (!cleaned) return null;
 
-  const tokens = cleaned.split(" ").filter(Boolean);
+  // Split on spaces AND slashes so "BD/PC" and "BD AC" both decode.
+  const tokens = cleaned.split(/[\s/]+/).filter(Boolean);
   const upperTokens = tokens.map((tok) => tok.toUpperCase().replace(/[^A-Z]/g, ""));
 
   let slots: DoseSlot[] | null = null;
@@ -251,14 +273,29 @@ export function decodeLabel(rawLabel: string): DecodeResult | null {
     }
   }
 
-  // Dose like "500mg", "5mg", "1g"
-  const dose = cleaned.match(/\b\d+(\.\d+)?\s*(mg|mcg|g|ml|iu)\b/i)?.[0] ?? "";
+  // Dose like "500mg", "500 mg", "1g"; or a tablet/capsule count like "1 tab", "2 biji".
+  // Kept in original spacing for display, normalized when filtering name tokens.
+  const dose =
+    cleaned.match(/\b\d+(\.\d+)?\s*(mg|mcg|g|ml|iu)\b/i)?.[0]?.replace(/\s+/g, "") ??
+    cleaned.match(/\b\d+\s*(tab(s)?|cap(s)?|biji|tablet|kapsul)\b/i)?.[0] ??
+    "";
 
-  // Name = tokens that are not frequency codes, food codes, or the dose
-  const nameTokens = tokens.filter((tok) => {
+  // Scan tokens and mark which ones belong to the dose (number + optional unit,
+  // possibly split across two tokens like "500" + "mg" or "1" + "tab").
+  const unitAfterNumber = /^(mg|mcg|g|ml|iu|tab|tabs|cap|caps|biji|tablet|kapsul)$/i;
+  const isNumber = /^\d+(\.\d+)?$/;
+  const skip = new Array<boolean>(tokens.length).fill(false);
+  for (let i = 0; i < tokens.length; i++) {
+    if (isNumber.test(tokens[i])) {
+      skip[i] = true;
+      if (i + 1 < tokens.length && unitAfterNumber.test(tokens[i + 1])) skip[i + 1] = true;
+    }
+  }
+  const nameTokens = tokens.filter((tok, i) => {
+    if (skip[i]) return false;
+    if (/^\d+(\.\d+)?(mg|mcg|g|ml|iu)$/i.test(tok)) return false; // e.g. "500mg"
     const upper = tok.toUpperCase().replace(/[^A-Z]/g, "");
     if (FREQ_CODES[upper] || FOOD_CODES[upper]) return false;
-    if (dose && tok.toLowerCase() === dose.toLowerCase()) return false;
     return true;
   });
   const name = titleCaseName(nameTokens.join(" "));
@@ -266,7 +303,20 @@ export function decodeLabel(rawLabel: string): DecodeResult | null {
   // If no frequency code at all, treat as unrecognized label
   if (!slots) return null;
 
-  const allWarnings = dedupeWarnings(matchMedRules(cleaned));
+  const allWarnings = dedupeWarnings([
+    ...matchMedRules(cleaned),
+    ...chronicMedJamuWarnings(cleaned),
+  ]);
+
+  const notes: string[] = [];
+  if (freqToken === "EOD") {
+    notes.push(
+      "Ambil HARI SELANG sahaja — contoh: Isnin, Rabu, Jumaat. Jangan ambil setiap hari."
+    );
+  }
+  if (freqToken === "PRN") {
+    notes.push("PRN bermaksud bila perlu sahaja — tidak wajib setiap slot.");
+  }
 
   return {
     name: name || "Ubat",
@@ -275,6 +325,7 @@ export function decodeLabel(rawLabel: string): DecodeResult | null {
     foodTiming,
     warnings: allWarnings,
     tokens: tokensOut,
+    notes: notes.join(" ") || undefined,
   };
 }
 
@@ -284,6 +335,30 @@ function matchMedRules(label: string): FoodWarning[] {
     if (rule.match.test(label)) out.push(...rule.warnings);
   }
   return out;
+}
+
+/**
+ * Chronic Klinik Kesihatan medications (diabetes / blood pressure /
+ * cholesterol / blood thinners) commonly interact with jamu and
+ * traditional supplements. Users often don't mention them to the clinic,
+ * so every chronic medication gets a standing caution.
+ */
+const CHRONIC_MEDS: RegExp[] = [
+  /metformin|gliclazide|glibenclamide|glipizide|insulin/i,
+  /amlodipine|lisinopril|enalapril|perindopril|losartan|atenolol|bisoprolol|hctz|hydrochlorothiazide/i,
+  /simvastatin|atorvastatin|rosuvastatin|statin/i,
+  /warfarin|aspirin|clopidogrel/i,
+];
+
+const JAMU_WARNING: FoodWarning = {
+  titleMs: "Jamu / suplemen tradisi — beritahu doktor",
+  titleEn: "Jamu / traditional supplements — tell your doctor",
+  ms: "Elak jamu, ubat tradisi atau suplemen herba (maca ginjal, hempedu bumi, ginseng, kapsul kopi) tanpa nasihat doktor — ia boleh ganggu ubat klinik anda, contohnya gula darah turun terlalu rendah atau pendarahan.",
+  en: "Avoid jamu, traditional remedies or herbal supplements without your doctor's advice — they can interfere with your clinic medicines, for example blood sugar dropping too low, or bleeding.",
+};
+
+function chronicMedJamuWarnings(label: string): FoodWarning[] {
+  return CHRONIC_MEDS.some((rx) => rx.test(label)) ? [JAMU_WARNING] : [];
 }
 
 function dedupeWarnings(list: FoodWarning[]): FoodWarning[] {

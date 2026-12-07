@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useLang } from "@/lib/lang-context";
 import { speak, speechSupported, stopSpeaking } from "@/lib/speech";
 
@@ -18,16 +18,6 @@ export default function ReadAloudButton({
   const { lang, tr } = useLang();
   const [isSpeaking, setIsSpeaking] = useState(false);
 
-  useEffect(() => {
-    if (!speechSupported()) return;
-    const onEnd = () => setIsSpeaking(false);
-    window.speechSynthesis.addEventListener("end", onEnd);
-    return () => {
-      window.speechSynthesis.removeEventListener("end", onEnd);
-      stopSpeaking();
-    };
-  }, []);
-
   const text = lang === "ms" ? textMs : textEn;
 
   const handleClick = () => {
@@ -39,8 +29,8 @@ export default function ReadAloudButton({
       stopSpeaking();
       setIsSpeaking(false);
     } else {
-      speak(text, lang);
       setIsSpeaking(true);
+      speak(text, lang, () => setIsSpeaking(false));
     }
   };
 

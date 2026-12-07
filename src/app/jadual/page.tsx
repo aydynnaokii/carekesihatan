@@ -3,9 +3,16 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLang } from "@/lib/lang-context";
-import { loadSchedules, removeSchedule, setCheck, loadDayChecks, todayKey } from "@/lib/store";
+import {
+  loadSchedules,
+  removeSchedule,
+  setSlotCheck,
+  isSlotTaken,
+  isLegacyTaken,
+  loadDayChecks,
+} from "@/lib/store";
 import type { DoseSlot, MedSchedule } from "@/lib/types";
-import { SlotIcons, FoodTimingIcon } from "@/components/SlotIcons";
+import { FoodTimingIcon } from "@/components/SlotIcons";
 import ReadAloudButton from "@/components/ReadAloudButton";
 
 const SLOT_ORDER: DoseSlot[] = ["pagi", "tengahari", "malam"];
@@ -23,10 +30,12 @@ export default function JadualPage() {
     setHydrated(true);
   }, []);
 
-  const toggleCheck = (medId: string) => {
-    const next = !checks[medId];
-    setChecks(loadDayChecks()); // refresh from store after set
-    const day = setCheck(medId, next);
+  const slotTaken = (med: MedSchedule, slot: DoseSlot) =>
+    isSlotTaken(med.id, slot, checks) || isLegacyTaken(med.id, checks);
+
+  const toggleCheck = (medId: string, slot: DoseSlot) => {
+    const taken = !isSlotTaken(medId, slot, checks);
+    const day = setSlotCheck(medId, slot, taken);
     setChecks({ ...day });
   };
 
@@ -37,7 +46,7 @@ export default function JadualPage() {
   const bySlot = (slot: DoseSlot) => meds.filter((m) => m.slots.includes(slot));
   const totalDoses = SLOT_ORDER.reduce((n, s) => n + bySlot(s).length, 0);
   const takenDoses = SLOT_ORDER.reduce(
-    (n, s) => n + bySlot(s).filter((m) => checks[m.id]).length,
+    (n, s) => n + bySlot(s).filter((m) => slotTaken(m, s)).length,
     0
   );
   const allDone = totalDoses > 0 && takenDoses === totalDoses;
@@ -94,7 +103,7 @@ export default function JadualPage() {
             ) : (
               <ul className="mt-4 space-y-4">
                 {slotMeds.map((med) => {
-                  const taken = !!checks[med.id];
+                  const taken = slotTaken(med, slot);
                   return (
                     <li
                       key={`${slot}-${med.id}`}
@@ -130,7 +139,7 @@ export default function JadualPage() {
                       <div className="mt-4 flex items-center gap-3">
                         <button
                           type="button"
-                          onClick={() => toggleCheck(med.id)}
+                          onClick={() => toggleCheck(med.id, slot)}
                           aria-pressed={taken}
                           className={`min-h-16 flex-1 rounded-2xl border-4 px-4 text-xl font-black ${
                             taken
@@ -213,26 +222,36 @@ function buildWhatsAppSummary(
     year: "numeric",
   });
   lines.push(`📅 ${date}`);
-  const taken = meds.filter((m) => checks[m.id]).length;
-  lines.push(lang === "ms" ? `✅ ${taken}/${meds.length} ubat sudah diambil` : `✅ ${taken}/${meds.length} medicines taken`);
-  lines.push("");
+
+  // Per-slot dose completion: each medicine contributes one entry per slot.
+  const slotNames: Record<DoseSlot, { ms: string; en: string }> = {
+    pagi: { ms: "Pagi", en: "Morning" },
+    tengahari: { ms: "Tgh hari", en: "Noon" },
+    malam: { ms: "Malam", en: "Night" },
+  };
+  let total = 0;
+  let taken = 0;
+  const perMed: string[] = [];
   for (const med of meds) {
-    const mark = checks[med.id] ? "✅" : "⬜";
-    const slots = med.slots.join(", ");
-    const food =
-      med.foodTiming === "ac"
-        ? lang === "ms"
-          ? "sebelum makan"
-          : "before food"
-        : med.foodTiming === "pc"
-          ? lang === "ms"
-            ? "selepas makan"
-            : "after food"
-          : "";
-    lines.push(
-      `${mark} ${med.name} ${med.dose} — ${slots}${food ? ` (${food})` : ""}`
-    );
+    const slotTexts: string[] = [];
+    for (const slot of SLOT_ORDER) {
+      if (!med.slots.includes(slot)) continue;
+      total++;
+      const done = isSlotTaken(med.id, slot, checks) || isLegacyTaken(med.id, checks);
+      if (done) taken++;
+      slotTexts.push(`${done ? "✅" : "⬜"}${slotNames[slot][lang]}`);
+    }
+    if (slotTexts.length > 0) {
+      perMed.push(`${med.name} ${med.dose}: ${slotTexts.join(" ")}`);
+    }
   }
+  lines.push(
+    lang === "ms"
+      ? `✅ Dos diambil: ${taken}/${total}`
+      : `✅ Doses taken: ${taken}/${total}`
+  );
+  lines.push("");
+  lines.push(...perMed);
   lines.push("");
   lines.push(
     lang === "ms"
