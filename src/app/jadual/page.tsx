@@ -95,6 +95,9 @@ export default function JadualPage() {
     return <p className="text-lg font-bold text-slate-400">…</p>;
   }
 
+  const speechMs = buildScheduleSpeech(meds, checks, "ms");
+  const speechEn = buildScheduleSpeech(meds, checks, "en");
+
   return (
     <div className="flex flex-col gap-5">
       <header>
@@ -282,10 +285,7 @@ export default function JadualPage() {
         </div>
       )}
 
-      <ReadAloudButton
-        textMs={`Hari ini ada ${totalDoses} dos ubat. ${allDone ? "Semua ubat sudah diambil." : ""}`}
-        textEn={`There are ${totalDoses} doses today. ${allDone ? "All medicines have been taken." : ""}`}
-      />
+      <ReadAloudButton textMs={speechMs} textEn={speechEn} />
 
       <p className="text-center text-sm font-medium text-slate-400">{tr("disclaimer")}</p>
     </div>
@@ -342,4 +342,59 @@ function buildWhatsAppSummary(
       : "_Sent by CareKesihatan — aid only, not medical advice._"
   );
   return lines.join("\n");
+}
+
+function buildScheduleSpeech(
+  meds: MedSchedule[],
+  checks: Record<string, boolean>,
+  lang: "ms" | "en"
+): string {
+  const slotLabel: Record<DoseSlot, { ms: string; en: string }> = {
+    pagi: { ms: "waktu pagi", en: "morning" },
+    tengahari: { ms: "waktu tengah hari", en: "noon" },
+    malam: { ms: "waktu malam", en: "night" },
+  };
+
+  let total = 0;
+  let taken = 0;
+  const remainingBySlot: string[] = [];
+
+  for (const slot of SLOT_ORDER) {
+    const slotMeds = meds.filter((m) => m.slots.includes(slot));
+    const pendingNames: string[] = [];
+    for (const med of slotMeds) {
+      total++;
+      const done = isSlotTaken(med.id, slot, checks) || isLegacyTaken(med.id, checks);
+      if (done) taken++;
+      else pendingNames.push(med.name);
+    }
+    if (pendingNames.length > 0) {
+      remainingBySlot.push(`${slotLabel[slot][lang]}: ${pendingNames.join(", ")}`);
+    }
+  }
+
+  if (total === 0) {
+    return lang === "ms"
+      ? "Belum ada ubat dalam jadual hari ini."
+      : "There are no medicines in your schedule today.";
+  }
+
+  if (taken === total) {
+    return lang === "ms"
+      ? `Tahniah! Semua ${total} dos ubat hari ini sudah diambil.`
+      : `Well done! All ${total} medicine doses for today have been taken.`;
+  }
+
+  const remaining = total - taken;
+  const list = remainingBySlot.join(". ");
+
+  if (taken === 0) {
+    return lang === "ms"
+      ? `Hari ini ada ${total} dos ubat dan belum ada yang diambil lagi. ${list}.`
+      : `There are ${total} medicine doses today and none have been taken yet. ${list}.`;
+  }
+
+  return lang === "ms"
+    ? `Hari ini ${taken} daripada ${total} dos sudah diambil. Tinggal ${remaining} dos lagi. ${list}.`
+    : `Today ${taken} of ${total} doses have been taken. ${remaining} doses remaining. ${list}.`;
 }
