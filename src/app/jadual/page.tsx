@@ -23,12 +23,23 @@ export default function JadualPage() {
   const [checks, setChecks] = useState<Record<string, boolean>>({});
   const [waNumber, setWaNumber] = useState("");
   const [hydrated, setHydrated] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<MedSchedule | null>(null);
 
   useEffect(() => {
     setMeds(loadSchedules());
     setChecks(loadDayChecks());
     setHydrated(true);
   }, []);
+
+  // Escape closes the delete confirmation modal.
+  useEffect(() => {
+    if (!pendingDelete) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPendingDelete(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [pendingDelete]);
 
   const slotTaken = (med: MedSchedule, slot: DoseSlot) =>
     isSlotTaken(med.id, slot, checks) || isLegacyTaken(med.id, checks);
@@ -39,8 +50,10 @@ export default function JadualPage() {
     setChecks({ ...day });
   };
 
-  const handleRemove = (id: string) => {
-    setMeds(removeSchedule(id));
+  const confirmDelete = () => {
+    if (!pendingDelete) return;
+    setMeds(removeSchedule(pendingDelete.id));
+    setPendingDelete(null);
   };
 
   const bySlot = (slot: DoseSlot) => meds.filter((m) => m.slots.includes(slot));
@@ -152,7 +165,7 @@ export default function JadualPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleRemove(med.id)}
+                          onClick={() => setPendingDelete(med)}
                           className="btn-danger"
                           aria-label={`${tr("removeMed")} ${med.name}`}
                         >
@@ -197,6 +210,44 @@ export default function JadualPage() {
             </button>
           </div>
         </section>
+      )}
+
+      {pendingDelete && (
+        <div
+          className="fixed inset-0 z-20 flex items-end justify-center bg-slate-900/70 p-4"
+          onClick={() => setPendingDelete(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-confirm-title"
+            className="w-full max-w-xl rounded-t-3xl border-4 border-slate-700 bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 id="delete-confirm-title" className="text-3xl font-black text-slate-900">
+              🗑️ {tr("deleteConfirmTitle")}
+            </h2>
+            <p className="mt-3 text-2xl font-black text-red-700">
+              {pendingDelete.name} {pendingDelete.dose}
+            </p>
+            <p className="mt-3 text-xl font-semibold text-slate-800">{tr("deleteConfirmBody")}</p>
+            <div className="mt-6 flex flex-col gap-4">
+              <button type="button" onClick={() => setPendingDelete(null)} className="btn-secondary">
+                {tr("deleteCancel")}
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                className="btn-primary !bg-red-700 hover:!bg-red-800"
+              >
+                <span aria-hidden className="mr-2 text-2xl">
+                  🗑️
+                </span>
+                {tr("deleteConfirm")}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       <ReadAloudButton

@@ -353,7 +353,7 @@ const CHRONIC_MEDS: RegExp[] = [
 const JAMU_WARNING: FoodWarning = {
   titleMs: "Jamu / suplemen tradisi — beritahu doktor",
   titleEn: "Jamu / traditional supplements — tell your doctor",
-  ms: "Elak jamu, ubat tradisi atau suplemen herba (maca ginjal, hempedu bumi, ginseng, kapsul kopi) tanpa nasihat doktor — ia boleh ganggu ubat klinik anda, contohnya gula darah turun terlalu rendah atau pendarahan.",
+  ms: "Elak jamu, ubat tradisi atau suplemen herba (tongkat ali, kacip fatimah, ginseng, kapsul kopi) tanpa nasihat doktor — ia boleh ganggu ubat klinik anda, contohnya gula darah turun terlalu rendah atau pendarahan.",
   en: "Avoid jamu, traditional remedies or herbal supplements without your doctor's advice — they can interfere with your clinic medicines, for example blood sugar dropping too low, or bleeding.",
 };
 

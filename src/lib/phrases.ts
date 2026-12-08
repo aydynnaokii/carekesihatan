@@ -67,6 +67,16 @@ export const t = {
   noFoodRule: { ms: "Tiada had makanan", en: "No food restriction" },
   checklistDone: { ms: "Sudah diambil?", en: "Taken?" },
   removeMed: { ms: "Buang", en: "Remove" },
+  deleteConfirmTitle: {
+    ms: "Buang ubat ini?",
+    en: "Remove this medicine?",
+  },
+  deleteConfirmBody: {
+    ms: "Anda pasti mahu buang ubat ini daripada senarai?",
+    en: "Are you sure you want to remove this medicine from your list?",
+  },
+  deleteCancel: { ms: "Batal", en: "Cancel" },
+  deleteConfirm: { ms: "Ya, Buang", en: "Yes, Remove" },
   emptySchedule: {
     ms: "Belum ada ubat. Pergi ke “Taip Label” atau cuba Mod Demo.",
     en: "No medicines yet. Go to “Enter Label” or try Demo Mode.",
