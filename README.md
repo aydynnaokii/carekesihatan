@@ -5,7 +5,8 @@
 **CareKesihatan** (Care + Kesihatan, Malay for "health") is a mobile-first web app that helps elderly Malaysians and their caregivers decode Klinik Kesihatan medicine packet shorthand — like **BD AC, TDS PC, OM, ON, PRN** — into clear, large-font **Bahasa Melayu + English** instructions, with voice read-aloud, a daily Pagi/Tengah Hari/Malam checklist, a WhatsApp caregiver summary, and a printable "Kad Ubat Klinik" for clinic follow-ups.
 
 ## Links
-- **Live URL:** _[Add deployed URL — keep live until 14 Dec 2026, and Finals Day if Top 10]_
+- **Live URL:** https://carekesihatan.vercel.app/
+- **Repository:** https://github.com/aydynnaokii/carekesihatan
 - **Demo Video (max 2 min):** _[Add link]_
 
 ## Who This Is Built For (Real User)
@@ -18,12 +19,12 @@
 - _[Insert screenshot(s), screen recording link, or user quote here]_
 
 ## Features & Judge Quick Test (Demo Mode)
-1. Open the Live URL.
+1. Open https://carekesihatan.vercel.app/.
 2. Tap **"Cuba Demo" → "Mod Demo (4 sampel ubat)"** — one click loads 4 realistic (fictional) Klinik Kesihatan packets: Metformin 500mg BD PC, Amlodipine 5mg OD OM, Simvastatin 20mg ON, Amoxicillin 250mg TDS PC. No login, no OTP, no account needed.
-3. On **Jadual Ubat**, tap the big **"Sudah diambil?"** checkboxes per Pagi / Tengah Hari / Malam slot, then tap **"Hantar ke WhatsApp"** to preview the caregiver summary.
-4. On **Taip Label**, type any label (e.g. `Warfarin 3mg OD`) or tap a sample to see the decoder: plain BM/EN instructions, 🌅☀️🌙 dose icons, 🍽️ meal-timing icons, and safety warnings (grapefruit for statins, leafy-green consistency for warfarin, calcium spacing, etc.). Tap **"Baca Kuat"** for Web Speech API voice playback (BM or EN).
+3. On **Jadual**, tap the **"Sudah diambil?"** checkboxes per Pagi / Tengah Hari / Malam slot (with confirmation modal before removing any medicine), then tap **"Hantar ke WhatsApp"** to preview the caregiver summary.
+4. On **Semak Ubat**, type any label (e.g. `Warfarin 3mg OD`), tap quick-code chips (`OM`, `ON`, `BD`, `TDS`, `AC`, `PC`), or pick a sample to see plain BM/EN instructions, dose & mealtime icons, and safety warnings. Tap **"Baca Kuat"** for Web Speech API voice playback (BM or EN).
 5. On **Kad Ubat**, type a name and tap **"Cetak Kad"** to print the one-page clinic summary.
-6. Tap **🌐 English / Bahasa Melayu** at any time to switch the whole interface.
+6. Tap **BM | EN** in the top header at any time to switch the whole interface.
 
 ### Supported shorthand codes
 | Kod | Maksud (BM) | Meaning (EN) |
@@ -33,7 +34,8 @@
 | QDS / QID | 4 kali sehari | four times a day |
 | OD | sekali sehari | once a day |
 | OM | setiap pagi | every morning |
-| ON | setiap malam | every night |
+| ON / NOCTE / HS | setiap malam | every night / bedtime |
+| EOD | setiap hari selang | every other day |
 | PRN | bila perlu sahaja | when required |
 | STAT | segera, satu dos | immediately, one dose |
 | AC | sebelum makan | before food |
@@ -54,7 +56,7 @@
 - **[TypeScript](https://www.typescriptlang.org)** — Apache 2.0 License
 - Browser **Web Speech API** (`speechSynthesis`) for BM/EN read-aloud — built into the browser, no API key or cost
 - **WhatsApp** `wa.me` deep links for the caregiver summary — no account integration needed
-- Hosting: _[Add provider, e.g., Vercel / Netlify]
+- Hosting: **[Vercel](https://vercel.com)**
 
 ## Local Development
 ```bash

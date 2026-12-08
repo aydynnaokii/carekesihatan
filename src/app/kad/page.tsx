@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Printer, IdCard } from "lucide-react";
 import { useLang } from "@/lib/lang-context";
-import { loadSchedules } from "@/lib/store";
+import { loadSchedules, loadPref, savePref } from "@/lib/store";
 import type { MedSchedule } from "@/lib/types";
 
 export default function KadPage() {
@@ -14,6 +14,7 @@ export default function KadPage() {
 
   useEffect(() => {
     setMeds(loadSchedules());
+    setPatientName(loadPref("patient"));
     setHydrated(true);
   }, []);
 
@@ -40,7 +41,10 @@ export default function KadPage() {
           id="patient"
           className="input-lg mt-2"
           value={patientName}
-          onChange={(e) => setPatientName(e.target.value)}
+          onChange={(e) => {
+            setPatientName(e.target.value);
+            savePref("patient", e.target.value);
+          }}
           placeholder={lang === "ms" ? "Nama anda" : "Your name"}
         />
         <div className="mt-4">

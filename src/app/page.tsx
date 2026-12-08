@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Search, Pill, ArrowRight, FileText } from "lucide-react";
 import { useLang } from "@/lib/lang-context";
@@ -8,15 +9,23 @@ import { SlotIcons, FoodTimingIcon } from "@/components/SlotIcons";
 
 const SAMPLE_LABEL = "Metformin 500mg BD PC";
 
+function greetingForHour(hour: number): { ms: string; en: string } {
+  if (hour < 12) return { ms: "Selamat pagi", en: "Good morning" };
+  if (hour < 18) return { ms: "Selamat tengah hari", en: "Good afternoon" };
+  return { ms: "Selamat petang", en: "Good evening" };
+}
+
 export default function HomePage() {
   const { tr, lang } = useLang();
-  const hour = new Date().getHours();
-  const greeting =
-    hour < 12
-      ? { ms: "Selamat pagi", en: "Good morning" }
-      : hour < 18
-        ? { ms: "Selamat tengah hari", en: "Good afternoon" }
-        : { ms: "Selamat petang", en: "Good evening" };
+  // Defer clock-based greeting until mount so SSR (UTC) and client (MYT) match cleanly.
+  const [greeting, setGreeting] = useState<{ ms: string; en: string }>({
+    ms: "Selamat datang",
+    en: "Welcome",
+  });
+
+  useEffect(() => {
+    setGreeting(greetingForHour(new Date().getHours()));
+  }, []);
 
   return (
     <div className="flex flex-col gap-5">
@@ -63,8 +72,8 @@ export default function HomePage() {
           <ArrowRight className="h-5 w-5 text-teal-600" aria-hidden />
         </div>
         <div className="mt-3 rounded-xl border border-teal-100 bg-white p-4">
-          <div className="flex items-center gap-4">
-            <SlotIcons slots={["pagi", "malam"]} size="sm" />
+          <div className="flex flex-wrap items-center gap-3">
+            <SlotIcons slots={["pagi", "malam"]} size="sm" lang={lang} />
             <FoodTimingIcon timing="pc" />
           </div>
           <p className="mt-3 text-xl font-bold leading-snug text-slate-900">

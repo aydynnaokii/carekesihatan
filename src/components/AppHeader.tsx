@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Pill } from "lucide-react";
 import { useLang } from "@/lib/lang-context";
 import type { Lang } from "@/lib/phrases";
@@ -23,7 +24,7 @@ export default function AppHeader() {
   return (
     <header className="no-print sticky top-0 z-10 border-b border-slate-200/80 bg-[#F5F7F6]/95 backdrop-blur">
       <div className="mx-auto flex w-full max-w-xl items-center justify-between px-4 py-3">
-        <div className="flex items-center gap-3">
+        <Link href="/" className="flex items-center gap-3 rounded-xl focus:outline-none focus-visible:ring-4 focus-visible:ring-teal-200">
           <span
             aria-hidden
             className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal-700 shadow-sm"
@@ -35,10 +36,10 @@ export default function AppHeader() {
               CareKesihatan
             </span>
             <span className="block text-xs font-semibold text-slate-500">
-              Pembantu Ubat Klinik
+              {lang === "ms" ? "Pembantu Ubat Klinik" : "Clinic Medicine Assistant"}
             </span>
           </span>
-        </div>
+        </Link>
         <div
           role="group"
           aria-label="Bahasa / Language"

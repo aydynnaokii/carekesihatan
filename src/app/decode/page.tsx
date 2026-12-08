@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, Save, AlertTriangle, Lightbulb, CircleCheck } from "lucide-react";
+import { Search, Save, AlertTriangle, Lightbulb, CircleCheck, X, ArrowRight } from "lucide-react";
 import { useLang } from "@/lib/lang-context";
 import { decodeLabel, instructionsFor, FREQ_CODES, FOOD_CODES } from "@/lib/decoder";
 import { SAMPLE_MEDS } from "@/lib/samples";
@@ -23,15 +23,29 @@ export default function DecodePage() {
   const [error, setError] = useState("");
   const [hint, setHint] = useState("");
   const [justSaved, setJustSaved] = useState(false);
+  const resultAreaRef = useRef<HTMLDivElement>(null);
+
+  const scrollToResult = () => {
+    window.requestAnimationFrame(() => {
+      resultAreaRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  };
+
+  /** Replace an existing frequency code instead of stacking multiple codes. */
+  const upsertToken = (input: string, code: string, group: Record<string, unknown>) => {
+    const parts = input.trim().split(/\s+/).filter(Boolean);
+    const filtered = parts.filter((p) => !group[p.toUpperCase().replace(/[^A-Z]/g, "")]);
+    return [...filtered, code].join(" ");
+  };
 
   const appendCode = (code: string) => {
-    const next = raw ? `${raw.trim()} ${code}` : code;
+    const next = upsertToken(raw, code, FREQ_CODES);
     setRaw(next);
-    handleDecode(next);
+    handleDecode(next, true);
   };
 
   const appendFoodCode = (code: string) => {
-    const next = raw ? `${raw.trim()} ${code}` : code;
+    const next = upsertToken(raw, code, FOOD_CODES);
     setRaw(next);
     // Without a frequency code the label is incomplete — guide the user
     // instead of showing the harsh "code not found" error.
@@ -46,13 +60,14 @@ export default function DecodePage() {
           ? "Baik! Sekarang pilih kekerapan juga: OM / ON / BD / TDS"
           : "Good! Now also pick how often: OM / ON / BD / TDS"
       );
+      scrollToResult();
       return;
     }
     setHint("");
-    handleDecode(next);
+    handleDecode(next, true);
   };
 
-  const handleDecode = (label: string) => {
+  const handleDecode = (label: string, scroll = false) => {
     setRaw(label);
     setJustSaved(false);
     setHint("");
@@ -64,10 +79,12 @@ export default function DecodePage() {
           ? "Kod frekuensi (BD / TDS / OM / ON…) tidak ditemui. Salin lagi sekali label ubat."
           : "No frequency code (BD / TDS / OM / ON…) found. Please copy the label again."
       );
+      if (scroll) scrollToResult();
       return;
     }
     setError("");
     setResult(d);
+    if (scroll) scrollToResult();
   };
 
   const handleSave = () => {
@@ -109,27 +126,46 @@ export default function DecodePage() {
         <label htmlFor="label" className="text-lg font-bold text-slate-800">
           {tr("labelField")}
         </label>
-        <input
-          id="label"
-          className="input-lg dose-code"
-          value={raw}
-          onChange={(e) => {
-            setRaw(e.target.value);
-            setResult(null);
-            setError("");
-            setHint("");
-            setJustSaved(false);
-          }}
-          placeholder="Contoh: Metformin 500mg BD PC"
-          autoComplete="off"
-        />
+        <div className="relative">
+          <input
+            id="label"
+            className="input-lg dose-code pr-14"
+            value={raw}
+            onChange={(e) => {
+              setRaw(e.target.value);
+              setResult(null);
+              setError("");
+              setHint("");
+              setJustSaved(false);
+            }}
+            placeholder="Contoh: Metformin 500mg BD PC"
+            autoComplete="off"
+          />
+          {raw && (
+            <button
+              type="button"
+              onClick={() => {
+                setRaw("");
+                setResult(null);
+                setError("");
+                setHint("");
+                setJustSaved(false);
+              }}
+              aria-label={tr("clearLabel")}
+              className="absolute inset-y-1.5 right-1.5 flex w-11 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            >
+              <X className="h-5 w-5" aria-hidden />
+            </button>
+          )}
+        </div>
         <button type="submit" className="btn-primary">
           <Search className="h-6 w-6" strokeWidth={2.2} aria-hidden />
           {tr("decodeBtn")}
         </button>
       </form>
 
-      {hint && (
+      <div ref={resultAreaRef} className="scroll-mt-24">
+        {hint && (
         <p
           role="status"
           className="flex items-start gap-3 rounded-2xl border border-teal-200 bg-teal-50 p-4 text-lg font-bold text-teal-800"
@@ -158,8 +194,8 @@ export default function DecodePage() {
             <span className="dose-code text-sm font-semibold text-slate-400">{raw}</span>
           </div>
 
-          <div className="mt-4 flex items-center gap-4">
-            <SlotIcons slots={result.slots} />
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <SlotIcons slots={result.slots} lang={lang} />
             <FoodTimingIcon timing={result.foodTiming} />
           </div>
 
@@ -242,7 +278,7 @@ export default function DecodePage() {
             </div>
           )}
 
-          <div className="mt-5">
+          <div className="mt-5 space-y-3">
             <button type="button" onClick={handleSave} className="btn-primary">
               {justSaved ? (
                 <CircleCheck className="h-6 w-6" strokeWidth={2.2} aria-hidden />
@@ -251,9 +287,16 @@ export default function DecodePage() {
               )}
               {justSaved ? tr("saved") : tr("saveSchedule")}
             </button>
+            {justSaved && (
+              <Link href="/jadual" className="btn-secondary">
+                {tr("navJadual")}
+                <ArrowRight className="h-5 w-5" aria-hidden />
+              </Link>
+            )}
           </div>
         </section>
       )}
+      </div>
 
       <section className="card">
         <h2 className="text-sm font-extrabold uppercase tracking-wide text-slate-500">
@@ -290,7 +333,7 @@ export default function DecodePage() {
             <button
               key={s.id}
               type="button"
-              onClick={() => handleDecode(s.rawLabel)}
+              onClick={() => handleDecode(s.rawLabel, true)}
               className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-teal-100 bg-teal-50/60 px-5 text-left shadow-sm transition-colors hover:bg-teal-100/70"
             >
               <span>

@@ -45,15 +45,22 @@ body {
 
 /* Print styles: only the Kad Ubat card prints, nothing else. */
 @media print {
+  @page {
+    margin: 12mm;
+  }
   .no-print {
     display: none !important;
   }
   body {
     background: white;
   }
+  main {
+    padding: 0 !important;
+  }
   .print-card {
     border: 1px solid #1e293b;
     border-radius: 12px;
     padding: 16px;
+    box-shadow: none !important;
   }
 }

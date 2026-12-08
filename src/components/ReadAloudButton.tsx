@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Volume2, Square } from "lucide-react";
 import { useLang } from "@/lib/lang-context";
-import { speak, speechSupported, stopSpeaking } from "@/lib/speech";
+import { primeVoices, speak, speechSupported, stopSpeaking } from "@/lib/speech";
 
 export default function ReadAloudButton({
   textMs,
@@ -18,6 +18,11 @@ export default function ReadAloudButton({
 }) {
   const { lang, tr } = useLang();
   const [isSpeaking, setIsSpeaking] = useState(false);
+
+  useEffect(() => {
+    primeVoices();
+    return () => stopSpeaking();
+  }, []);
 
   const text = lang === "ms" ? textMs : textEn;
 

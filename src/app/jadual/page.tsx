@@ -19,6 +19,8 @@ import {
   isSlotTaken,
   isLegacyTaken,
   loadDayChecks,
+  loadPref,
+  savePref,
 } from "@/lib/store";
 import type { DoseSlot, MedSchedule } from "@/lib/types";
 import { FoodTimingIcon } from "@/components/SlotIcons";
@@ -42,6 +44,7 @@ export default function JadualPage() {
   useEffect(() => {
     setMeds(loadSchedules());
     setChecks(loadDayChecks());
+    setWaNumber(loadPref("wa"));
     setHydrated(true);
   }, []);
 
@@ -58,9 +61,9 @@ export default function JadualPage() {
   const slotTaken = (med: MedSchedule, slot: DoseSlot) =>
     isSlotTaken(med.id, slot, checks) || isLegacyTaken(med.id, checks);
 
-  const toggleCheck = (medId: string, slot: DoseSlot) => {
-    const taken = !isSlotTaken(medId, slot, checks);
-    const day = setSlotCheck(medId, slot, taken);
+  const toggleCheck = (med: MedSchedule, slot: DoseSlot) => {
+    const taken = !slotTaken(med, slot);
+    const day = setSlotCheck(med.id, slot, taken, undefined, med.slots);
     setChecks({ ...day });
   };
 
@@ -176,7 +179,7 @@ export default function JadualPage() {
                       <div className="mt-4 flex items-center gap-3">
                         <button
                           type="button"
-                          onClick={() => toggleCheck(med.id, slot)}
+                          onClick={() => toggleCheck(med, slot)}
                           aria-pressed={taken}
                           className={`flex min-h-14 flex-1 items-center justify-center gap-2 rounded-xl border px-4 text-lg font-bold transition-colors ${
                             taken
@@ -219,7 +222,10 @@ export default function JadualPage() {
             className="input-lg mt-2"
             inputMode="tel"
             value={waNumber}
-            onChange={(e) => setWaNumber(e.target.value)}
+            onChange={(e) => {
+              setWaNumber(e.target.value);
+              savePref("wa", e.target.value);
+            }}
             placeholder="60123456789"
           />
           <pre className="mt-3 max-h-48 overflow-auto whitespace-pre-wrap rounded-xl bg-slate-50 p-3 text-sm font-semibold text-slate-600">

@@ -140,8 +140,8 @@ const MED_RULES: MedRule[] = [
         en: "Do not eat grapefruit or drink its juice — it can increase statin side effects.",
       },
       {
-        titleMs: "Elak suplemen CoQ10? Tanya farmasi",
-        titleEn: "CoQ10 supplement? Ask pharmacy",
+        titleMs: "Suplemen (termasuk CoQ10) — tanya farmasi",
+        titleEn: "Supplements (including CoQ10) — ask pharmacy",
         ms: "Beberapa suplemen boleh berinteraksi. Beritahu farmasi semua vitamin / suplemen yang anda ambil.",
         en: "Some supplements can interact. Tell the pharmacist every vitamin / supplement you take.",
       },

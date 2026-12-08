@@ -16,7 +16,7 @@ export function speechSupported(): boolean {
   return typeof window !== "undefined" && "speechSynthesis" in window;
 }
 
-function primeVoices(): void {
+export function primeVoices(): void {
   if (!speechSupported() || voicesHooked) return;
   voicesHooked = true;
   const read = () => {
@@ -100,22 +100,16 @@ export function cleanForSpeech(text: string, lang: Lang): string {
   // "500mg"/"500 mg" both expand — no \b before mg so "500mg" matches too.
   const mgWord = lang === "ms" ? "miligram" : "milligrams";
   const mcgWord = lang === "ms" ? "mikrogram" : "micrograms";
-  out = out.replace(/(\d)\s*mg\b/gi, (_m, d: string) => `${d} ${mgWord}`);
+  const mlWord = lang === "ms" ? "mililiter" : "milliliters";
+  const gWord = lang === "ms" ? "gram" : "grams";
   out = out.replace(/(\d)\s*mcg\b/gi, (_m, d: string) => `${d} ${mcgWord}`);
+  out = out.replace(/(\d)\s*mg\b/gi, (_m, d: string) => `${d} ${mgWord}`);
+  out = out.replace(/(\d)\s*ml\b/gi, (_m, d: string) => `${d} ${mlWord}`);
+  out = out.replace(/(\d)\s*g\b/gi, (_m, d: string) => `${d} ${gWord}`);
   return out;
 }
 
-export function speak(text: string, lang: Lang, onDone?: () => void): void {
-  if (!speechSupported()) {
-    onDone?.();
-    return;
-  }
-  const cleaned = cleanForSpeech(text, lang);
-  if (!cleaned) {
-    onDone?.();
-    return;
-  }
-  primeVoices();
+function speakWithResolvedVoice(cleaned: string, lang: Lang, onDone?: () => void): void {
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(cleaned);
   utter.lang = lang === "ms" ? "ms-MY" : "en-US";
@@ -132,6 +126,38 @@ export function speak(text: string, lang: Lang, onDone?: () => void): void {
     utter.onerror = onDone;
   }
   window.speechSynthesis.speak(utter);
+}
+
+export function speak(text: string, lang: Lang, onDone?: () => void): void {
+  if (!speechSupported()) {
+    onDone?.();
+    return;
+  }
+  const cleaned = cleanForSpeech(text, lang);
+  if (!cleaned) {
+    onDone?.();
+    return;
+  }
+  primeVoices();
+  // Chrome often returns [] on the very first synchronous getVoices() call.
+  // Wait briefly for voiceschanged once so the first click gets a natural voice.
+  if (getVoices().length === 0) {
+    let fired = false;
+    const go = () => {
+      if (fired) return;
+      fired = true;
+      window.speechSynthesis.removeEventListener("voiceschanged", onVoices);
+      speakWithResolvedVoice(cleaned, lang, onDone);
+    };
+    const onVoices = () => {
+      voicesCache = window.speechSynthesis.getVoices();
+      go();
+    };
+    window.speechSynthesis.addEventListener("voiceschanged", onVoices);
+    window.setTimeout(go, 250);
+    return;
+  }
+  speakWithResolvedVoice(cleaned, lang, onDone);
 }
 
 export function stopSpeaking(): void {

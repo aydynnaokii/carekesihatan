@@ -78,17 +78,18 @@ export const t = {
   deleteCancel: { ms: "Batal", en: "Cancel" },
   deleteConfirm: { ms: "Ya, Buang", en: "Yes, Remove" },
   emptySchedule: {
-    ms: "Belum ada ubat. Pergi ke “Taip Label” atau cuba Mod Demo.",
-    en: "No medicines yet. Go to “Enter Label” or try Demo Mode.",
+    ms: "Belum ada ubat. Pergi ke “Semak Ubat” atau cuba Mod Demo.",
+    en: "No medicines yet. Go to “Check Meds” or try Demo Mode.",
   },
+  clearLabel: { ms: "Kosongkan", en: "Clear" },
   waSummary: { ms: "Hantar ke WhatsApp", en: "Send to WhatsApp" },
   waCaretaker: {
     ms: "Nombor penjaga (WhatsApp)",
     en: "Caregiver's WhatsApp number",
   },
   waDefaultMsg: {
-    ms: "Ubat hari ini sudah diambil sepenuhnya ✅",
-    en: "Today's medicines have all been taken ✅",
+    ms: "Ubat hari ini sudah diambil sepenuhnya",
+    en: "Today's medicines have all been taken",
   },
   todayProgress: { ms: "Ubat hari ini", en: "Today's medicines" },
   // kad page

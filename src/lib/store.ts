@@ -64,17 +64,51 @@ export function loadDayChecks(dateKey?: string): DayChecks {
 }
 
 /** Toggle one dose slot (e.g. "demo-metformin:pagi") for today. */
-export function setSlotCheck(medId: string, slot: string, taken: boolean, dateKey?: string): DayChecks {
+export function setSlotCheck(
+  medId: string,
+  slot: string,
+  taken: boolean,
+  dateKey?: string,
+  allSlotsForMed?: string[]
+): DayChecks {
   if (typeof window === "undefined") return {};
   const key = dateKey ?? todayKey();
   const all = safeParse<Record<string, DayChecks>>(localStorage.getItem(CHECKLIST_KEY), {});
   const day = all[key] ?? {};
+  // Migrate legacy plain medId check so unchecking a single slot works accurately.
+  if (day[medId]) {
+    for (const s of allSlotsForMed ?? ["pagi", "tengahari", "malam"]) {
+      day[`${medId}:${s}`] = true;
+    }
+    delete day[medId];
+  }
   const slotKey = `${medId}:${slot}`;
   if (taken) day[slotKey] = true;
   else delete day[slotKey];
   all[key] = day;
   localStorage.setItem(CHECKLIST_KEY, JSON.stringify(all));
   return day;
+}
+
+const PREF_PREFIX = "carekesihatan:pref:";
+
+export function loadPref(name: string): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return localStorage.getItem(`${PREF_PREFIX}${name}`) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function savePref(name: string, value: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (value) localStorage.setItem(`${PREF_PREFIX}${name}`, value);
+    else localStorage.removeItem(`${PREF_PREFIX}${name}`);
+  } catch {
+    // ignore storage failures
+  }
 }
 
 /** True when a specific medicine slot is marked taken today. */
