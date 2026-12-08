@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLang } from "@/lib/lang-context";
 import { decodeLabel, instructionsFor } from "@/lib/decoder";
@@ -20,9 +20,8 @@ export default function DecodePage() {
   const [raw, setRaw] = useState("");
   const [result, setResult] = useState<DecodeResult | null>(null);
   const [error, setError] = useState("");
+  const [hint, setHint] = useState("");
   const [justSaved, setJustSaved] = useState(false);
-
-  const decoded = useMemo(() => (raw ? decodeLabel(raw) : null), [raw]);
 
   const appendCode = (code: string) => {
     const next = raw ? `${raw.trim()} ${code}` : code;
@@ -30,9 +29,32 @@ export default function DecodePage() {
     handleDecode(next);
   };
 
+  const appendFoodCode = (code: string) => {
+    const next = raw ? `${raw.trim()} ${code}` : code;
+    setRaw(next);
+    // Without a frequency code the label is incomplete — guide the user
+    // instead of showing the harsh "code not found" error.
+    const hasFreq = decodeLabel(next)?.tokens.some((tok) =>
+      Object.keys(FREQ_CODES).includes(tok.code.toUpperCase())
+    );
+    if (!hasFreq) {
+      setResult(null);
+      setError("");
+      setHint(
+        lang === "ms"
+          ? "Baik! Sekarang pilih kekerapan juga: OM / ON / BD / TDS"
+          : "Good! Now also pick how often: OM / ON / BD / TDS"
+      );
+      return;
+    }
+    setHint("");
+    handleDecode(next);
+  };
+
   const handleDecode = (label: string) => {
     setRaw(label);
     setJustSaved(false);
+    setHint("");
     const d = decodeLabel(label);
     if (!d) {
       setResult(null);
@@ -94,6 +116,7 @@ export default function DecodePage() {
             setRaw(e.target.value);
             setResult(null);
             setError("");
+            setHint("");
             setJustSaved(false);
           }}
           placeholder="Contoh: Metformin 500mg BD PC"
@@ -107,47 +130,11 @@ export default function DecodePage() {
         </button>
       </form>
 
-      <section className="card">
-        <h2 className="text-lg font-bold text-slate-700">{tr("quickCodes")}</h2>
-        <div className="mt-3 flex flex-wrap gap-3">
-          {QUICK_CODES.map((code) => {
-            const def = FREQ_CODES[code] ?? FOOD_CODES[code];
-            return (
-              <button
-                key={code}
-                type="button"
-                onClick={() => appendCode(code)}
-                title={lang === "ms" ? def.ms : def.en}
-                className="min-h-16 min-w-24 rounded-2xl border-2 border-blue-700 bg-white px-4 text-2xl font-black text-blue-800 hover:bg-blue-50"
-              >
-                {code}
-                <span className="mt-1 block text-xs font-bold text-slate-500">
-                  {lang === "ms" ? def.ms : def.en}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="card">
-        <h2 className="text-lg font-bold text-slate-700">{tr("samples")}</h2>
-        <div className="mt-3 grid gap-3">
-          {SAMPLE_MEDS.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => handleDecode(s.rawLabel)}
-              className="min-h-16 rounded-2xl border-2 border-blue-200 bg-blue-50 px-5 text-left text-xl font-bold text-blue-900 hover:bg-blue-100"
-            >
-              {s.rawLabel}
-              <span className="mt-1 block text-base font-semibold text-slate-600">
-                {s.clinicNote}
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
+      {hint && (
+        <p role="status" className="rounded-2xl border-2 border-blue-300 bg-blue-50 p-4 text-lg font-bold text-blue-800">
+          💡 {hint}
+        </p>
+      )}
 
       {error && (
         <p role="alert" className="card border-red-300 bg-red-50 text-lg font-bold text-red-700">
@@ -250,6 +237,49 @@ export default function DecodePage() {
           </div>
         </section>
       )}
+
+      <section className="card">
+        <h2 className="text-lg font-bold text-slate-700">{tr("quickCodes")}</h2>
+        <div className="mt-3 flex flex-wrap gap-3">
+          {QUICK_CODES.map((code) => {
+            const def = FREQ_CODES[code] ?? FOOD_CODES[code];
+            const isFood = code === "AC" || code === "PC";
+            return (
+              <button
+                key={code}
+                type="button"
+                onClick={() => (isFood ? appendFoodCode(code) : appendCode(code))}
+                title={lang === "ms" ? def.ms : def.en}
+                className="min-h-16 min-w-24 rounded-2xl border-2 border-blue-700 bg-white px-4 text-2xl font-black text-blue-800 hover:bg-blue-50"
+              >
+                {code}
+                <span className="mt-1 block text-xs font-bold text-slate-500">
+                  {lang === "ms" ? def.ms : def.en}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="card">
+        <h2 className="text-lg font-bold text-slate-700">{tr("samples")}</h2>
+        <div className="mt-3 grid gap-3">
+          {SAMPLE_MEDS.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => handleDecode(s.rawLabel)}
+              className="min-h-16 rounded-2xl border-2 border-blue-200 bg-blue-50 px-5 text-left text-xl font-bold text-blue-900 hover:bg-blue-100"
+            >
+              {s.rawLabel}
+              <span className="mt-1 block text-base font-semibold text-slate-600">
+                {s.clinicNote}
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
 
       <section className="card no-print">
         <h2 className="text-lg font-bold text-slate-700">{tr("codeMeans")}</h2>
