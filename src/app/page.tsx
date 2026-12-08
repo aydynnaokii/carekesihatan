@@ -1,72 +1,106 @@
 "use client";
 
 import Link from "next/link";
+import { Search, Pill, ArrowRight, FileText } from "lucide-react";
 import { useLang } from "@/lib/lang-context";
 import DemoModeButton from "@/components/DemoModeButton";
-import ReadAloudButton from "@/components/ReadAloudButton";
+import { SlotIcons, FoodTimingIcon } from "@/components/SlotIcons";
+
+const SAMPLE_LABEL = "Metformin 500mg BD PC";
 
 export default function HomePage() {
-  const { tr } = useLang();
+  const { tr, lang } = useLang();
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 12
+      ? { ms: "Selamat pagi", en: "Good morning" }
+      : hour < 18
+        ? { ms: "Selamat tengah hari", en: "Good afternoon" }
+        : { ms: "Selamat petang", en: "Good evening" };
 
   return (
-    <div className="flex flex-col gap-6">
-      <header>
-        <h1 className="text-4xl font-black tracking-tight text-blue-800">{tr("appName")}</h1>
-        <p className="mt-2 text-xl font-semibold text-slate-600">{tr("tagline")}</p>
-      </header>
-
-      <ReadAloudButton
-        textMs={`${tr("bigProblem")} ${tr("bigSolution")}`}
-        textEn={`${tr("bigProblem")} ${tr("bigSolution")}`}
-      />
-
-      <section className="card">
-        <h2 className="text-2xl font-bold text-slate-900">{tr("bigProblem")}</h2>
-        <p className="mt-3 text-xl leading-relaxed text-slate-800">{tr("bigSolution")}</p>
+    <div className="flex flex-col gap-5">
+      {/* Calm greeting */}
+      <section className="pt-1">
+        <h1 className="text-3xl font-extrabold leading-tight text-slate-900">
+          {greeting[lang]}
+        </h1>
+        <p className="mt-1 text-lg font-medium text-slate-500">{tr("tagline")}</p>
       </section>
 
+      {/* Primary quick action: check a medicine label */}
+      <Link href="/decode" className="card group block border-teal-200/80 bg-teal-50/60">
+        <div className="flex items-center gap-4">
+          <span
+            aria-hidden
+            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-teal-700 shadow-sm"
+          >
+            <Search className="h-7 w-7 text-white" strokeWidth={2.2} />
+          </span>
+          <div className="flex-1">
+            <h2 className="text-xl font-extrabold text-teal-900">{tr("navDecode")}</h2>
+            <p className="mt-1 text-base font-medium text-slate-600">{tr("decodeIntro")}</p>
+          </div>
+          <ArrowRight
+            className="h-6 w-6 shrink-0 text-teal-600 transition-transform group-hover:translate-x-1"
+            aria-hidden
+          />
+        </div>
+      </Link>
+
+      {/* Sampul Ubat Klinik preview: shorthand -> plain instructions */}
       <section className="card">
-        <ul className="space-y-4 text-xl font-semibold text-slate-800">
-          <li className="flex items-center gap-3">
-            <span aria-hidden className="text-3xl">
-              1️⃣
-            </span>
-            {tr("step1")}
-          </li>
-          <li className="flex items-center gap-3">
-            <span aria-hidden className="text-3xl">
-              2️⃣
-            </span>
-            {tr("step2")}
-          </li>
-          <li className="flex items-center gap-3">
-            <span aria-hidden className="text-3xl">
-              3️⃣
-            </span>
-            {tr("step3")}
-          </li>
-        </ul>
-        <div className="mt-5">
-          <Link href="/decode" className="btn-primary block text-center">
-            <span aria-hidden className="mr-2">
-              🔍
-            </span>
-            {tr("navDecode")}
-          </Link>
+        <div className="flex items-center gap-3">
+          <Pill className="h-5 w-5 text-teal-700" aria-hidden />
+          <h2 className="text-base font-extrabold uppercase tracking-wide text-slate-500">
+            {lang === "ms" ? "Contoh: Sampul Ubat Klinik" : "Example: Clinic Medicine Pack"}
+          </h2>
+        </div>
+        <div className="mt-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
+          <p className="dose-code text-lg font-bold text-slate-700">{SAMPLE_LABEL}</p>
+        </div>
+        <div className="mt-3 flex items-center justify-center">
+          <ArrowRight className="h-5 w-5 text-teal-600" aria-hidden />
+        </div>
+        <div className="mt-3 rounded-xl border border-teal-100 bg-white p-4">
+          <div className="flex items-center gap-4">
+            <SlotIcons slots={["pagi", "malam"]} size="sm" />
+            <FoodTimingIcon timing="pc" />
+          </div>
+          <p className="mt-3 text-xl font-bold leading-snug text-slate-900">
+            {lang === "ms"
+              ? "Ambil ubat ini pagi dan malam — selepas makan."
+              : "Take this medicine morning and night — after food."}
+          </p>
         </div>
       </section>
 
-      <section className="card border-blue-300 bg-blue-50">
-        <h2 className="text-2xl font-bold text-blue-900">{tr("demoMode")}</h2>
-        <p className="mt-2 text-lg text-slate-700">
-          {tr("demoModeLong")} — Metformin, Amlodipine, Simvastatin, Amoxicillin.
+      {/* Demo card */}
+      <section className="card">
+        <h2 className="text-lg font-extrabold text-slate-800">{tr("demoMode")}</h2>
+        <p className="mt-1 text-base font-medium text-slate-600">
+          {lang === "ms"
+            ? "Cuba dengan 4 sampel label ubat klinik — Metformin, Amlodipine, Simvastatin, Amoxicillin."
+            : "Try with 4 sample clinic labels — Metformin, Amlodipine, Simvastatin, Amoxicillin."}
         </p>
         <div className="mt-4">
           <DemoModeButton />
         </div>
       </section>
 
-      <p className="text-center text-sm font-semibold text-slate-500">{tr("disclaimer")}</p>
+      {/* Secondary links */}
+      <div className="grid grid-cols-2 gap-3">
+        <Link href="/jadual" className="card flex flex-col gap-2 hover:bg-slate-50">
+          <FileText className="h-6 w-6 text-teal-700" aria-hidden />
+          <span className="text-base font-bold text-slate-800">{tr("navJadual")}</span>
+        </Link>
+        <Link href="/kad" className="card flex flex-col gap-2 hover:bg-slate-50">
+          <Pill className="h-6 w-6 text-teal-700" aria-hidden />
+          <span className="text-base font-bold text-slate-800">{tr("navKad")}</span>
+        </Link>
+      </div>
+
+      <p className="text-center text-sm font-medium text-slate-400">{tr("disclaimer")}</p>
     </div>
   );
 }

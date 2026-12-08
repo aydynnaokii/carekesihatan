@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Volume2, Square } from "lucide-react";
 import { useLang } from "@/lib/lang-context";
 import { speak, speechSupported, stopSpeaking } from "@/lib/speech";
 
@@ -34,6 +35,8 @@ export default function ReadAloudButton({
     }
   };
 
+  const Icon = isSpeaking ? Square : Volume2;
+
   return (
     <button
       type="button"
@@ -41,9 +44,7 @@ export default function ReadAloudButton({
       className={variant === "primary" ? "btn-primary" : "btn-secondary"}
       aria-label={isSpeaking ? tr("stopRead") : tr("readAloud")}
     >
-      <span aria-hidden className="mr-2 text-2xl">
-        {isSpeaking ? "⏹️" : "🔊"}
-      </span>
+      <Icon className="h-6 w-6" strokeWidth={2.2} aria-hidden />
       {label ?? (isSpeaking ? tr("stopRead") : tr("readAloud"))}
     </button>
   );

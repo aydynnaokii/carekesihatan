@@ -16,8 +16,8 @@ export const t = {
   },
   // navigation
   navHome: { ms: "Utama", en: "Home" },
-  navDecode: { ms: "Taip Label", en: "Enter Label" },
-  navJadual: { ms: "Jadual Ubat", en: "My Schedule" },
+  navDecode: { ms: "Semak Ubat", en: "Check Meds" },
+  navJadual: { ms: "Jadual", en: "Schedule" },
   navKad: { ms: "Kad Ubat", en: "Med Card" },
   // home
   bigProblem: {

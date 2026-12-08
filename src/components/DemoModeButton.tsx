@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { Sparkles } from "lucide-react";
 import { useLang } from "@/lib/lang-context";
 import { SAMPLE_MEDS } from "@/lib/samples";
 import { decodeLabel } from "@/lib/decoder";
@@ -27,20 +28,14 @@ export default function DemoModeButton() {
         createdAt: Date.now(),
       };
     });
-    saveAll(meds);
+    for (const m of meds) addSchedule(m);
     router.push("/jadual");
   };
 
   return (
     <button type="button" onClick={startDemo} className="btn-secondary">
-      <span aria-hidden className="mr-2 text-2xl">
-        ✨
-      </span>
+      <Sparkles className="h-6 w-6" strokeWidth={2.2} aria-hidden />
       {tr("demoModeLong")}
     </button>
   );
-}
-
-function saveAll(meds: MedSchedule[]) {
-  for (const m of meds) addSchedule(m);
 }

@@ -41,7 +41,7 @@
 
 ## Tech Notes
 - **No database required.** Schedules and the daily checklist are persisted in browser `localStorage` — the app keeps working even if any backend is down, and it is fully static (`next build` output is all prerendered).
-- **Accessibility:** 18px base font, 64px minimum touch targets, high-contrast colours, zoom up to 5×, emoji + text dual encoding for icons, and `aria` labels throughout.
+- **Accessibility & design:** 18px base font, large touch targets (min 56–64px), clinical teal palette with high contrast, zoom up to 5×, Lucide icons with `aria` labels throughout. Typography: Plus Jakarta Sans (UI) + JetBrains Mono (dose codes) via `next/font`.
 - **Privacy:** no patient data leaves the device. The only external call is the `wa.me` link the user explicitly taps to send their own summary.
 - **Disclaimer:** this is an aid, not medical advice — shown on every page.
 
@@ -50,6 +50,7 @@
 - **[Next.js](https://nextjs.org)** v15 (App Router, static export) — MIT License
 - **[React](https://react.dev)** v19 — MIT License
 - **[Tailwind CSS](https://tailwindcss.com)** v4 (via `@tailwindcss/postcss`) — MIT License
+- **[lucide-react](https://lucide.dev)** — Lucide icon library for React, ISC License
 - **[TypeScript](https://www.typescriptlang.org)** — Apache 2.0 License
 - Browser **Web Speech API** (`speechSynthesis`) for BM/EN read-aloud — built into the browser, no API key or cost
 - **WhatsApp** `wa.me` deep links for the caregiver summary — no account integration needed
